@@ -948,16 +948,22 @@ function ordinal(n) {
   return n + s;
 }
 
-/** What the games say about a player: colours, nemesis, recent games. Null until the games are loaded. */
+/** What the games say about a player: colours, nemesis, most played decks, recent games. Null until the games are loaded. */
 function playerStats(name) {
   if (!games || !games.list) return null;
   const mine = games.list.filter(g => g.status === 'OK' && g.players.includes(name));
-  const counts = {}, beats = {}, together = {}, beatWith = {};
+  const counts = {}, beats = {}, together = {}, beatWith = {}, decks = {};
   const unknown = new Set();
   const add = (tally, key) => { tally[key] = (tally[key] || 0) + 1; };
   for (const g of mine) {
     const cmd = cmdOf(g, name);
     const e = cardInfo[nameKey(cmd)];
+    if (cmd) {
+      // Newest game first, so a deck keeps the name it was last logged under.
+      const d = decks[nameKey(cmd)] || (decks[nameKey(cmd)] = { name: cmd, games: 0, wins: 0, order: Object.keys(decks).length });
+      d.games++;
+      if (g.winner === name) d.wins++;
+    }
     if (e && e.colors) (e.colors.length ? e.colors : ['C']).forEach(c => add(counts, c));
     else if (cmd && !(e && e.miss)) unknown.add(cmd);
     g.players.forEach(p => { if (p && p !== name) add(together, p); });
@@ -977,7 +983,9 @@ function playerStats(name) {
     if (!nemesis || wins > nemesis.wins || (wins === nemesis.wins && rate > nemesis.rate)) nemesis = { name: p, wins, games: together[p], rate };
   }
   if (nemesis) nemesis.with = Object.entries(beatWith[nemesis.name] || {}).sort((a, b) => b[1] - a[1])[0] || null;
-  return { mine, colours, unknown: Array.from(unknown), nemesis };
+  // Most played decks: most games; on a tie, most wins, then the one played most recently.
+  const topDecks = Object.values(decks).sort((a, b) => b.games - a.games || b.wins - a.wins || a.order - b.order).slice(0, 3);
+  return { mine, colours, unknown: Array.from(unknown), nemesis, topDecks };
 }
 
 /** Looks up the colours of commanders not looked up yet (one batched request), then re-draws.
@@ -1083,6 +1091,20 @@ function renderPlayer() {
         nem.with ? h('small', { class: 'muted', text: `${nem.with[1] === nem.wins ? 'With' : 'Mostly with'} ${nem.with[0]}` }) : null]
       : note(st.mine.length ? 'Unbeaten so far.' : 'No games yet.'));
 
+  // Their three most played decks, with how often each one wins.
+  const decksCard = panel('player-decks', 'Most played decks',
+    !st ? notLoaded()
+      : st.topDecks.length ? h('ol', { class: 'pdecks' }, st.topDecks.map((d, i) =>
+        h('li', {},
+          cardArt(d.name, `player:deck:${i}`, 'pdeck-art'),
+          h('div', { class: 'what' },
+            h('b', { text: d.name }),
+            h('small', { text: `${plural(d.games, 'game')} · won ${d.wins}` })),
+          h('div', { class: 'rate' },
+            h('b', { text: `${Math.round(100 * d.wins / d.games)}%` }),
+            h('small', { text: 'win' })))))
+      : note('No games yet.'));
+
   const recentCard = panel('player-recent', 'Recent games',
     !st ? notLoaded()
       : st.mine.length ? h('ul', { class: 'presults' }, st.mine.slice(0, 5).map(g => {
@@ -1095,7 +1117,7 @@ function renderPlayer() {
       }))
       : note('No games yet.'));
 
-  $('#player-body').replaceChildren(bestCard, h('div', { class: 'pgrid' }, colourCard, nemesisCard), recentCard);
+  $('#player-body').replaceChildren(bestCard, decksCard, h('div', { class: 'pgrid' }, colourCard, nemesisCard), recentCard);
 }
 
 // --------------------------------------------------------------------------- status, outbox, toast

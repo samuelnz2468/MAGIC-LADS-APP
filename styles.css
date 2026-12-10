@@ -297,6 +297,15 @@ body[data-view="player"] #mana-wash.on { opacity: 1; }
 .nemesis-name { display: block; font-size: 20px; line-height: 1.2; margin-bottom: 2px; }
 .colour-note { display: block; margin-top: 8px; color: var(--muted); font-size: 12px; font-style: italic; }
 .player-nemesis small.muted { margin-top: 4px; }
+.pdecks { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.pdecks li { display: flex; gap: 12px; align-items: center; }
+.pdeck-art { width: 48px; flex: 0 0 auto; }
+.pdecks .what { flex: 1; min-width: 0; }
+.pdecks .what b { display: block; font-weight: 600; font-size: 15px; line-height: 1.3; }
+.pdecks .what small { color: var(--muted); font-size: 12px; }
+.pdecks .rate { text-align: right; font-variant-numeric: tabular-nums; }
+.pdecks .rate b { display: block; font-size: 18px; line-height: 1.2; }
+.pdecks .rate small { color: var(--muted); font-size: 12px; }
 .presults { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .presults li { display: flex; gap: 10px; align-items: flex-start; }
 .presults .res {
